@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Driving Demo</title>
+    <style>
+      body { margin:0; overflow:hidden; }
+      canvas { display:block; }
+    </style>
+</head>
+<body>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r152/three.min.js"></script>
+  <script>
+    let scene, camera, renderer;
+    let car;
+    const keys = {};
+
+    init();
+    animate();
+
+    function init() {
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x87ceeb);
+
+      camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+      camera.position.set(0, 5, 10);
+      camera.lookAt(0, 0, 0);
+
+      renderer = new THREE.WebGLRenderer();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      document.body.appendChild(renderer.domElement);
+
+      // simple ground
+      const groundGeo = new THREE.PlaneGeometry(200, 200);
+      const groundMat = new THREE.MeshLambertMaterial({ color: 0x228B22 });
+      const ground = new THREE.Mesh(groundGeo, groundMat);
+      ground.rotation.x = -Math.PI / 2;
+      scene.add(ground);
+
+      // car (box)
+      const carGeo = new THREE.BoxGeometry(1, 0.5, 2);
+      const carMat = new THREE.MeshLambertMaterial({ color: 0xff0000 });
+      car = new THREE.Mesh(carGeo, carMat);
+      car.position.y = 0.25;
+      scene.add(car);
+
+      // light
+      const ambient = new THREE.AmbientLight(0xffffff, 0.6);
+      scene.add(ambient);
+      const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
+      dirLight.position.set(5, 10, 7.5);
+      scene.add(dirLight);
+
+      window.addEventListener('keydown', e => keys[e.code] = true);
+      window.addEventListener('keyup', e => keys[e.code] = false);
+      window.addEventListener('resize', onWindowResize);
+    }
+
+    function onWindowResize() {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    }
+
+    function update() {
+      const speed = 0.1;
+      if (keys['ArrowUp']) car.position.z -= speed;
+      if (keys['ArrowDown']) car.position.z += speed;
+      if (keys['ArrowLeft']) car.rotation.y += 0.02;
+      if (keys['ArrowRight']) car.rotation.y -= 0.02;
+      // move in direction facing
+      const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(car.quaternion);
+      car.position.addScaledVector(forward, keys['ArrowUp'] ? speed : 0);
+      car.position.addScaledVector(forward, keys['ArrowDown'] ? -speed : 0);
+
+      // keep camera following
+      const camOffset = new THREE.Vector3(0, 5, 10).applyQuaternion(car.quaternion);
+      camera.position.copy(car.position).add(camOffset);
+      camera.lookAt(car.position);
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      update();
+      renderer.render(scene, camera);
+    }
+  </script>
+</body>
+</html>
